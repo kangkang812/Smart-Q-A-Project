@@ -4,17 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="8ac5cd71-0564-4fc5-aa9e-063cec80c6c8" name="更改" comment="">
-      <change afterPath="$PROJECT_DIR$/.idea/PythonProject2.iml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/inspectionProfiles/profiles_settings.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/modules.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/hello/index.html" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/hello/main.js" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/hello/main.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/hello/style.css" afterDir="false" />
-    </list>
+    <list default="true" id="8ac5cd71-0564-4fc5-aa9e-063cec80c6c8" name="更改" comment="第一次提交：项目基本框架" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -95,12 +85,25 @@
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
       <updated>1763948297762</updated>
-      <workItem from="1764644999543" duration="2098000" />
+      <workItem from="1764644999543" duration="2608000" />
     </task>
+    <task id="LOCAL-00001" summary="第一次提交：项目基本框架">
+      <option name="closed" value="true" />
+      <created>1764647315727</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1764647315727</updated>
+    </task>
+    <option name="localTasksCounter" value="2" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="第一次提交：项目基本框架" />
+    <option name="LAST_COMMIT_MESSAGE" value="第一次提交：项目基本框架" />
   </component>
   <component name="com.intellij.coverage.CoverageDataManagerImpl">
     <SUITE FILE_PATH="coverage/PythonProject2$build_index.coverage" NAME="build_index 覆盖结果" MODIFIED="1764551872307" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/app/ingestion" />
