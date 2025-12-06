@@ -11,7 +11,7 @@ class Settings(BaseModel):
     chroma_host: str = os.getenv("CHROMA_HOST", "localhost")
     chroma_port: int = int(os.getenv("CHROMA_PORT", "8000"))
     collection_name: str = os.getenv("COLLECTION_NAME", "knowledge_base")
-    chunk_size: int = int(os.getenv("CHUNK_SIZE", "800"))
+    chunk_size: int = int(os.getenv("CHUNK_SIZE", "2000"))
     chunk_overlap: int = int(os.getenv("CHUNK_OVERLAP", "120"))
 
     base_url: str = os.getenv("BASE_URL","https://api.deepseek.com/v1")

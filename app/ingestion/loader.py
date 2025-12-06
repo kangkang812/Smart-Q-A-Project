@@ -50,6 +50,39 @@ def split_docs(docs: List[Document]) -> List[Document]:
     )
     return splitter.split_documents(docs)
 
+def batch_chunks(lst, batch_size):
+    for i in range(0, len(lst), batch_size):
+        yield lst[i:i + batch_size]
 
 #该函数是 RAG 流程中的关键步骤，通过智能文本分块将长文档转为适配模型的小片段，既满足模型输入限制，又保证语义完整性，为后续向量存储和检索打下基础
+
+
+#打开app/ingestion/loader.py，在文件最底部追加下面代码：
+#第一个函数主要是为了应对后续文件单独追加而设计，他就是处理一个单独的文件而已
+
+def load_single_file(path:Path) -> List[Document]:
+    """"
+    根据文件后缀加载文件，返回LangChain的Document列表
+    """
+    suf=path.suffix.lower()
+    if suf == ".pdf":
+        return load_pdf(path)
+    elif suf == [".docx","doc"]:
+        return load_docx(path)
+    elif suf == [".md","txt"]:
+        text=path.read_text(encoding="utf-8")
+        return [Document(page_content=text, metadata={"source":str(path)})] if text.strip() else []
+    return []
+
+#第二个函数主要是把一批Document切成小块，并且给每一块贴上权限标签visibility和文档ID
+
+def split_with_visibility(docs:List[Document],visibility:str,doc_id:str | None=None) -> List[Document]:
+    chunk = split_docs(docs)
+    for c in chunk:
+        c.metadata = dict(c.metadata or {})
+        c.metadata["visibility"] = visibility
+        if doc_id:
+            c.metadata["doc_id"] = doc_id
+    return chunk
+
 
