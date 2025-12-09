@@ -16,8 +16,16 @@ import chromadb
 from fastapi import FastAPI
 from pydantic import BaseModel
 from app.router_graph import router_graph
-
+from fastapi.middleware.cors import CORSMiddleware
 app = FastAPI(title="Enterprise KB Assistant")
+
+app.add_middleware(  #CORS中间件  支持跨域
+    CORSMiddleware,
+    allow_origins=["*"],          # 本地开发可以先全开，线上再收紧
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 DATA_DOCS_DIR=Path("../data/docs")
 SESSIONS:dict[str,dict]={}
