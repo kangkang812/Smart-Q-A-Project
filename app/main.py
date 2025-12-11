@@ -19,9 +19,9 @@ from app.router_graph import router_graph
 from fastapi.middleware.cors import CORSMiddleware
 app = FastAPI(title="Enterprise KB Assistant")
 
-app.add_middleware(  #CORS中间件  支持跨域
+app.add_middleware(                                     #CORS中间件  支持跨域
     CORSMiddleware,
-    allow_origins=["*"],          # 本地开发可以先全开，线上再收紧
+    allow_origins=["*"],                                # 本地开发可以先全开，线上再收紧
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -62,11 +62,11 @@ def chat(req: ChatReq):
 
 
 
-@app.post("/ingest")    #接收前端传过来的文件和表单参数
+@app.post("/ingest")                                              #接收前端传过来的单个文件和表单参数
 async def ingest(file:UploadFile=File(...),
                  visibility:str=Form("public"),
                  doc_id:Optional[str]=Form(None)):
-    if not file.filename: #file.filename 是 UploadFile的属性 返回上传的文件名
+    if not file.filename:                                         #file.filename 是 UploadFile的属性 返回上传的文件名
         raise HTTPException(status_code=400,detail="Empty filename")
 
     visibility = (visibility or "public").strip().lower()
@@ -75,13 +75,13 @@ async def ingest(file:UploadFile=File(...),
     safe_name = f"{int(time.time())}_{uuid.uuid4().hex}{suffix}"
     save_path = DATA_DOCS_DIR / safe_name
 
-    content = await file.read()  #异步读取二进制文件
+    content = await file.read()                                    #异步读取二进制文件
     if not content:
         raise HTTPException(status_code=400, detail="Empty file")
 
-    save_path.write_bytes(content) #将二进制文件写入制定的路径    文件会被写到本地但不会写入向量数据库
+    save_path.write_bytes(content)                                 #将二进制文件写入制定的路径    文件会被写到本地但不会写入向量数据库
 
-    docs = load_single_file(save_path)  #处理单独文件
+    docs = load_single_file(save_path)                             #处理单独文件
     if not docs:
         raise HTTPException(status_code=400, detail=f"Unsupported or empty file type: {suffix}")
 
@@ -98,18 +98,18 @@ async def ingest(file:UploadFile=File(...),
     }
 
 @app.post("/reindex")
-def reindex(visibility_default:str = Form("public")):    #索引重建
-    visibility_default = (visibility_default or "public").strip().lower() #容错处理和格式标准化
+def reindex(visibility_default:str = Form("public")):                                  #索引重建
+    visibility_default = (visibility_default or "public").strip().lower()             #容错处理和格式标准化
 
-    client=chromadb.HttpClient(host=settings.chroma_host,port = settings.chroma_port)
+    client=chromadb.HttpClient(host=settings.chroma_host,port = settings.chroma_port) #创建chromadb的HTTP客户端实例，远程连接chromadb服务
     #创建chromadb的HTTP客户端实例，远程连接chromadb服务
     try:
-        client.delete_collection(settings.collection_name)        #调用chroma客户端的删除集合的方法
+        client.delete_collection(settings.collection_name)                             #调用chroma客户端的删除集合的方法
     except Exception:
         print("=================删除chromadb报错了")
-    client.get_or_create_collection(settings.collection_name)     #创建或获取chroma客户端的集合，因为上一步是删除，索引这一步是重建
+    client.get_or_create_collection(settings.collection_name)                          #创建或获取chroma客户端的集合，因为上一步是删除，索引这一步是重建
 
-    vs = get_vs()  #返回了一个 LangChain chroma的实例 ，封装了原生客户端+函数+集合适配LangChain抽象接口，可直接和Langchain其他组件联动
+    vs = get_vs()                                                                      #返回了一个 LangChain chroma的实例 ，封装了原生客户端+函数+集合适配LangChain抽象接口，可直接和Langchain其他组件联动
     raw_docs = load_docs(str(DATA_DOCS_DIR))
     if not raw_docs:
         return {"chunks":0,"docs":0,"message":"No documents found in data/docs"}

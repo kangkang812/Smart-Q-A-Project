@@ -84,6 +84,12 @@ TIME_USER = """现在时间是：{now}
 # ========= Helpers =========
 
 def _safe_json_load(s: str) -> Dict[str, Any]:
+    """
+    安全解析JSON的函数，用来从LLM输出中提取出JSON   时间的json
+    LLM很喜欢```json  {"a":1}  这样的输出
+    :param
+    :return:
+    """
     if not s:
         return {}
     s = s.strip()
@@ -92,29 +98,44 @@ def _safe_json_load(s: str) -> Dict[str, Any]:
         if s.lower().startswith("json"):
             s = s[4:].strip()
     try:
-        return json.loads(s)
+        return json.loads(s)                                 #loads 把json格式的内容转化为字典
     except Exception:
         return {}
 
 def _safe_iso(s: Any) -> str | None:
+    """
+    安全解析iso时间字符串，ISO 8601
+    :param s:
+    :return:  标准的ISO时间
+    """
     if not s or not isinstance(s, str):
         return None
     s = s.strip()
     try:
-        datetime.fromisoformat(s)
+        datetime.fromisoformat(s)                            #会尝试把字符串解析为ISO标准时间  YYYY-MM-DDTHH:mm:ssZ
         return s
     except Exception:
         return None
 
 def _extract_leave_id(text: str) -> str | None:
+    """
+    在一段文字里面查找并提取请假单号
+    :param text:
+    :return:
+    """
     if not text:
         return None
-    m = re.search(r"\bLV-[0-9a-fA-F]{6,12}\b", text)
-    return m.group(0) if m else None
+    m = re.search(r"\bLV-[0-9a-fA-F]{6,12}\b", text)  #re.search() 是 Python 正则表达式库 re 中最常用的函数之一
+    return m.group(0) if m else None                         #返回匹配到的完整字符串
 
 # ========= Intent Routing =========
 
 def decide_intent(state: LeaveState) -> str:
+    """
+    决定意图是，申请/查询/取消
+    :param state:
+    :return:
+    """
     """apply / query / cancel"""
     text = (state.get("text") or state.get("question") or "").lower()
 
@@ -128,11 +149,19 @@ def decide_intent(state: LeaveState) -> str:
     return "apply"
 
 def intent_node(state: LeaveState) -> dict:
+    """""
+    定义一个空节点，用于挂载条件边
+    """
     return {}
 
 # ========= Query / Cancel Nodes =========
 
 def query_leave_node(state: LeaveState) -> dict:
+    """
+    从MySQL里面查询请假编号的请假记录的节点
+    :param state:
+    :return:
+    """
     text = state.get("text") or state.get("question") or ""
     leave_id = state.get("leave_id") or _extract_leave_id(text)
 
@@ -140,7 +169,7 @@ def query_leave_node(state: LeaveState) -> dict:
         # 如果没有提供id，就到数据库里查找这个用户所有的或者前面几个请假的单子显示出来
         return {"answer": "请提供请假编号（例如 LV-xxxxxxx），我才能帮你查询。"}
 
-    row = get_leave_request(leave_id)  # 到mysql数据库中按照id查询
+    row = get_leave_request(leave_id)                            # 到mysql数据库中按照id查询
     if not row:
         return {"answer": f"未找到编号为 {leave_id} 的请假申请。"}
 
@@ -157,6 +186,11 @@ def query_leave_node(state: LeaveState) -> dict:
     }
 
 def cancel_leave_node(state: LeaveState) -> dict:
+    """
+    取消请假的节点
+    :param state:
+    :return:
+    """
     text = state.get("text") or state.get("question") or ""
     leave_id = state.get("leave_id") or _extract_leave_id(text)
 
@@ -172,6 +206,11 @@ def cancel_leave_node(state: LeaveState) -> dict:
 # ========= Apply-flow Nodes =========
 
 def parse_time_node(state: LeaveState) -> dict:
+    """
+    解析时间的节点（判断用户是否已经提供了合法的时间）
+    :param state:
+    :return: 更新后的req或者是{}
+    """
     req = state.get("req") or {}
     if _safe_iso(req.get("start_time")) and _safe_iso(req.get("end_time")):
         return {}
@@ -200,6 +239,9 @@ def parse_time_node(state: LeaveState) -> dict:
     return {}
 
 def extract_slots_node(state: LeaveState) -> dict:
+    """""
+    调用LLM来进行槽位提取，自动识别，类型，时间，原因，并写回req状态里面去，已有值不会被覆盖，除非模型解析到了   节点
+    """
     llm = get_llm()
     text = state.get("text", "") or state.get("question", "") or ""
 
@@ -221,21 +263,36 @@ def extract_slots_node(state: LeaveState) -> dict:
     return {"req": req}
 
 def validate_node(state: LeaveState) -> dict:
+    """
+    请假申请验证
+    :param state:
+    :return:
+    """
     req = state.get("req") or {}
     requester = req.get("requester") or state.get("requester", "anonymous")
 
     bal = get_leave_balance(requester) or {}  #
     annual_balance = float(bal.get("annual_days", 0))
 
-    missing, violations = validate_leave(req, balance_days=annual_balance)
+    missing, violations = validate_leave(req, balance_days=annual_balance)     #判断函数是否符合规则
     return {"missing_fields": missing, "violations": violations, "req": req}
 
 def decide_next(state: LeaveState) -> str:
-    if state.get("missing_fields") or state.get("violations"):
+    """
+    决定函数下一个布跳到那个节点
+    :param state:
+    :return:
+    """
+    if state.get("missing_fields") or state.get("violations"):                #如果第一个不是空的，或者第二个不是空的 条件成立
         return "need_info"
     return "confirm"
 
 def need_info_node(state: LeaveState) -> dict:
+    """
+    把缺失项和违规项组合称自然语言提示，返回给用户
+    :param state:
+    :return:
+    """
     missing = state.get("missing_fields") or []
     violations = state.get("violations") or []
     tips = []
@@ -246,6 +303,11 @@ def need_info_node(state: LeaveState) -> dict:
     return {"answer": "；".join(tips) + "。请补充/修正后再说一次。"}
 
 def confirm_node(state: LeaveState) -> dict:
+    """
+    负责生成一条确认信息发送给用户
+    :param state:
+    :return:
+    """
     req = state.get("req") or {}
     ans = (
         "请确认你的请假信息：\n"
@@ -259,12 +321,22 @@ def confirm_node(state: LeaveState) -> dict:
     return {"answer": ans}
 
 def decide_confirm(state: LeaveState) -> str:
+    """
+    识别用户输入的文本是否包含这些确认信息
+    :param state:
+    :return:
+    """
     text = (state.get("text") or "").strip().lower()
     if text in {"确认", "确定", "yes", "ok", "submit"}:
         return "create"
     return "end"
 
 def create_leave_node(state: LeaveState) -> dict:
+    """
+    创建一个请假单，并把请假单写入数据库
+    :param state:
+    :return:
+    """
     req = state.get("req") or {}
     leave_id = "LV-" + uuid.uuid4().hex[:8]
     req_to_save = {

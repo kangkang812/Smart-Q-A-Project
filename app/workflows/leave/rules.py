@@ -22,6 +22,12 @@ from typing import List, Tuple, Dict, Any
 from datetime import datetime, timedelta
 
 def validate_leave(req: Dict[str, Any], balance_days: float = 5.0) -> Tuple[List[str], List[str]]:
+    """
+    验证请假  是否定义符合条件
+    :param req:
+    :param balance_days:
+    :return:
+    """
 
     missing = []
     violations = []
@@ -61,6 +67,6 @@ def validate_leave(req: Dict[str, Any], balance_days: float = 5.0) -> Tuple[List
         if duration >= 1 and not req.get("reason"):
             violations.append("病假超过1天需提供病假原因/证明说明")
 
-    req["duration_days"] = round(duration, 2)
+    req["duration_days"] = round(duration, 2)      #把算出来的天数四舍五入写入req字典里面
     return missing, violations
 

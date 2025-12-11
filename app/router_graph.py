@@ -35,6 +35,11 @@ class RouterState(TypedDict, total=False):
 
 
 def decide_route(state: RouterState) -> str:
+    """
+    决定用户走那个工作流 知识问答还是请假流程
+    :param state:
+    :return:
+    """
     mode = (state.get("mode") or "").lower().strip()
 
     active = (state.get("active_route") or "").lower().strip()

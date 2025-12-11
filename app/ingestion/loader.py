@@ -10,10 +10,10 @@ def load_pdf(path: Path) -> List[Document]:
     """"
     处理pdf文件
     """
-    reader = PdfReader(path)#创建一个类的实例，专门用来解析PDF的类，创建实例，就可以调用他的各种方法
+    reader = PdfReader(path)                      #创建一个类的实例，专门用来解析PDF的类，创建实例，就可以调用他的各种方法
     docs=[]
-    for i , page in enumerate(reader.pages):#枚举页数
-        text=page.extract_text() or "" # 调用 PDF 页面对象的文本提取方法
+    for i , page in enumerate(reader.pages):      #枚举页数
+        text=page.extract_text() or ""            # 调用 PDF 页面对象的文本提取方法
         if text.strip():
             docs.append(Document(
                 page_content=text,
@@ -23,19 +23,22 @@ def load_pdf(path: Path) -> List[Document]:
 
 
 def load_docx(path: Path) -> List[Document]:
-    d=docx.Document(str(path))
+    """"
+    处理docx文档
+    """
+    d=docx.Document(str(path))                     #python_docx库读取docx文档
     text="\n".join(p.text for p in d.paragraphs if p.text.strip())
     return [Document(
-        page_content=text, ##拼接后的文本
-        metadata={"source":str(path)}, #储存文件来源的路径
+        page_content=text,                         #拼接后的文本
+        metadata={"source":str(path)},             #储存文件来源的路径
     )] if text else []
 
 
 def load_docs(dir_path: Path) -> List[Document]:
     p=Path(dir_path)
     docs:List[Document]=[]
-    for f in p.glob("*"): #递归遍历p目录下的所有子目录
-        if f.suffix.lower() == ".pdf": #获取文件扩展名 f.suffix  判断是是否为 ***
+    for f in p.glob("*"):                          #递归遍历p目录下的所有子目录
+        if f.suffix.lower() == ".pdf":             #获取文件扩展名 f.suffix  判断是是否为 ***
             docs.extend(load_pdf(f))
         elif f.suffix.lower() in [".docx","doc"]:
             docs.extend(load_docx(f))
@@ -44,24 +47,22 @@ def load_docs(dir_path: Path) -> List[Document]:
     return docs
 
 def split_docs(docs: List[Document]) -> List[Document]:
-    splitter = RecursiveCharacterTextSplitter(   #递归字符分割器
-        chunk_size=settings.chunk_size,          #指定每个文本块的最大长度
-        chunk_overlap=settings.chunk_overlap    #指定相邻两个文本块重叠的长度
+    splitter = RecursiveCharacterTextSplitter(    #递归字符分割器
+        chunk_size=settings.chunk_size,           #指定每个文本块的最大长度
+        chunk_overlap=settings.chunk_overlap      #指定相邻两个文本块重叠的长度
     )
-    return splitter.split_documents(docs)
+    return splitter.split_documents(docs)         #该函数是 RAG 流程中的关键步骤，通过智能文本分块将长文档转为适配模型的小片段，既满足模型输入限制，又保证语义完整性，为后续向量存储和检索打下基础
 
 def batch_chunks(lst, batch_size):
     for i in range(0, len(lst), batch_size):
         yield lst[i:i + batch_size]
 
-#该函数是 RAG 流程中的关键步骤，通过智能文本分块将长文档转为适配模型的小片段，既满足模型输入限制，又保证语义完整性，为后续向量存储和检索打下基础
 
 
-#打开app/ingestion/loader.py，在文件最底部追加下面代码：
-#第一个函数主要是为了应对后续文件单独追加而设计，他就是处理一个单独的文件而已
 
 def load_single_file(path:Path) -> List[Document]:
     """"
+    主要是为了应对后续文件单独追加而设计，处理一个单独的文件
     根据文件后缀加载文件，返回LangChain的Document列表
     """
     suf=path.suffix.lower()
@@ -77,6 +78,13 @@ def load_single_file(path:Path) -> List[Document]:
 #第二个函数主要是把一批Document切成小块，并且给每一块贴上权限标签visibility和文档ID
 
 def split_with_visibility(docs:List[Document],visibility:str,doc_id:str | None=None) -> List[Document]:
+    """
+    把传进来的List[Document]切成小块，每一小块的元数据上面都添加上可见性和文档id
+    :param docs:
+    :param visibility:
+    :param doc_id:
+    :return:
+    """
     chunk = split_docs(docs)
     for c in chunk:
         c.metadata = dict(c.metadata or {})
